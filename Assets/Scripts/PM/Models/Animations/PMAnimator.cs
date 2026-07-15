@@ -21,7 +21,10 @@ namespace PM.Models.Animations
         bool flipped = false;
 
         [SerializeField]
-        float speed = 19f;
+        float turn180DegInFrames = 18f;
+
+        [SerializeField]
+        int FrameRate = 60;
 
         public void SetAnimation(PMAnimation anim)
         {
@@ -62,18 +65,18 @@ namespace PM.Models.Animations
 
         void Update()
         {
-            float actualSpeed = (180 / speed) * 60;
+            float actualSpeed = (180 / turn180DegInFrames) * FrameRate;
             float deltaSpeed = actualSpeed * Time.deltaTime;
             if (Duration != 0)
             {
                 if (IsPlaying)
                 {
                   
-                    float time = (Time.time - StartTime) * 60f;
+                    float time = (Time.time - StartTime) * FrameRate;
 
 
 
-                    if (isStartWithRotate && time > Duration - speed + 1)
+                    if (isStartWithRotate && time > Duration - turn180DegInFrames + 1)
                     {
                         if (!flipped)
                         {

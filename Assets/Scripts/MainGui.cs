@@ -18,7 +18,10 @@ public class MainGui : MonoBehaviour
 	public List<ImWindow> windows;
 	public List<ImWindow> staticWindows;
 
-	void Awake()
+	public string[] paths;
+	public int selectedPathIndex = 0;
+
+    void Awake()
 	{
 		Instance = this;
 		windows = new();
@@ -38,14 +41,31 @@ public class MainGui : MonoBehaviour
 
 	void OpenDialog()
 	{
-		using (Ookii.Dialogs.VistaOpenFileDialog dialog = new())
+		using (Ookii.Dialogs.VistaFolderBrowserDialog dialog = new())
 		{
 			if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-				SetModel(PMModel.Load(dialog.FileName));
+			{
+				paths = Directory.GetFiles(dialog.SelectedPath);
+				SetModel(PMModel.Load(paths[selectedPathIndex]));
+            }
+			
 		}
 	}
 
-	void CloseModel()
+    void OpenFileDialog()
+    {
+        using (Ookii.Dialogs.VistaOpenFileDialog dialog = new())
+        {
+            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            {
+     
+                SetModel(PMModel.Load(dialog.FileName));
+            }
+
+        }
+    }
+
+    void CloseModel()
 	{
 		if (model)
 		{
@@ -95,10 +115,13 @@ public class MainGui : MonoBehaviour
 		ImGui.BeginMainMenuBar();
 		if (ImGui.BeginMenu("File"))
 		{
-			if (ImGui.MenuItem("Open"))
+			if (ImGui.MenuItem("Open Folder"))
 				OpenDialog();
 
-			if (ImGui.MenuItem("Close"))
+            if (ImGui.MenuItem("Open File"))
+                OpenFileDialog();
+
+            if (ImGui.MenuItem("Close"))
 				CloseModel();
 
 			if (ImGui.MenuItem("Exit"))
@@ -107,10 +130,23 @@ public class MainGui : MonoBehaviour
 				Application.Quit();
 			}
 			ImGui.EndMenu();
-			ImGui.EndMainMenuBar();
+		
 		}
+        ImGui.EndMainMenuBar();
 
-		ImGui.SetNextWindowPos(ImGui.GetWindowContentRegionMin() + new Vector2(5f, 5f), ImGuiCond.Once);
+        if (ImGui.ArrowButton("anim_prev", ImGuiDir.Left))
+        {
+            selectedPathIndex++;
+            SetModel(PMModel.Load(paths[selectedPathIndex]));
+        }
+
+        if (ImGui.ArrowButton("anim_next", ImGuiDir.Right))
+        {
+            selectedPathIndex--;
+            SetModel(PMModel.Load(paths[selectedPathIndex]));
+        }
+
+        ImGui.SetNextWindowPos(ImGui.GetWindowContentRegionMin() + new Vector2(5f, 5f), ImGuiCond.Once);
 		if (ImGui.Begin("Scene Graph", ImGuiWindowFlags.NoDocking | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
 		{
 			GraphTree(rootTransform);
