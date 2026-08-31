@@ -15,8 +15,8 @@ namespace PM.Models.Animations
         public bool IsPlaying { get; private set; }
         float StartTime;
 
-        [SerializeField]
-        private float Duration;
+     
+        public float Duration;
 
         bool flipped = false;
 
@@ -33,6 +33,7 @@ namespace PM.Models.Animations
             DeltaCurve c = new(anim);
             c.Bake();
             Curves = new ModelAnimCurves(Animation.Data.Keyframes, c.Frames);
+            Duration = Animation.GetDuration();
         }
 
         public void Play()
@@ -53,7 +54,7 @@ namespace PM.Models.Animations
             Animation.Model.ResetVirtualModel();
             IsPlaying = true;
             StartTime = Time.time;
-            Duration = Animation.GetDuration();
+  
         }
 
         public void Stop()

@@ -1,11 +1,13 @@
-﻿using UnityEngine;
-using ImGuiNET;
+﻿using ImGuiNET;
 using System.Linq;
+using UnityEngine;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;
 
 public class AnimationWindow : ImWindow
 {
 	public int ComboAnimIndex;
 	readonly string[] AnimItems;
+	int selectedFrame = 0;
 
 
     public AnimationWindow(MainGui m) : base(m)
@@ -13,22 +15,37 @@ public class AnimationWindow : ImWindow
 		Title = "Animation";
 		Flags = ImGuiWindowFlags.NoDocking | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.AlwaysAutoResize;
 		AnimItems = Model.Animations.Select(a => a.Name).Prepend("[None]").ToArray();
+        if (AnimItems.Length == 2)
+        {
+            ComboAnimIndex = 1;
+            AnimChange();
+            Model.Animator.Play();
+        }
+        else if (AnimItems.Length > 2)
+		{
+            ComboAnimIndex = 2;
+            AnimChange();
+            Model.Animator.Play();
+        }
 	}
 
 	public override void OnContent()
 	{
 		int prevIndex = ComboAnimIndex;
 
-		ImGui.Combo("Animation", ref ComboAnimIndex, AnimItems, AnimItems.Length);
+
 
 		if (ImGui.ArrowButton("anim_prev", ImGuiDir.Left)) ComboAnimIndex--;
 		ImGui.SameLine();
-		if (ImGui.ArrowButton("anim_next", ImGuiDir.Right)) ComboAnimIndex++;
+        ImGui.Combo(" ", ref ComboAnimIndex, AnimItems, AnimItems.Length);
+        ImGui.SameLine();
+        if (ImGui.ArrowButton("anim_next", ImGuiDir.Right)) ComboAnimIndex++;
 		ComboAnimIndex = Mathf.Clamp(ComboAnimIndex, 0, AnimItems.Length - 1);
 
 		if (Model.Animator.Animation != null)
 		{
-			if (!Model.Animator.IsPlaying)
+        
+            if (!Model.Animator.IsPlaying)
 			{
 				if (ImGui.Button("Play")) Model.Animator.Play();
 			}
@@ -36,7 +53,16 @@ public class AnimationWindow : ImWindow
 			{
 				if (ImGui.Button("Stop")) Model.Animator.Stop();
 			}
-		}
+            ImGui.SameLine();
+			if(ImGui.InputInt("", ref selectedFrame, 1))
+			{
+				if(selectedFrame < 0) selectedFrame = (int)Model.Animator.Duration;
+				if(selectedFrame > Model.Animator.Duration-1) selectedFrame = 0;
+                Model.Animator.Curves.Evaluate(Model, selectedFrame);
+            }
+            ImGui.SameLine();
+            ImGui.Text($"/{Model.Animator.Duration}");
+        }
 
 		if (prevIndex != ComboAnimIndex)
 			AnimChange();

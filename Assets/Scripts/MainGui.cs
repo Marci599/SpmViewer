@@ -1,11 +1,12 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UImGui;
 using ImGuiNET;
 using ImGuizmoNET;
-using System.IO;
 using PM.Models;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UImGui;
+using UnityEngine;
 
 public class MainGui : MonoBehaviour
 {
@@ -18,7 +19,8 @@ public class MainGui : MonoBehaviour
 	public List<ImWindow> windows;
 	public List<ImWindow> staticWindows;
 
-	public string[] paths;
+	public string path = string.Empty;
+	public string[] files = null;
 	public int selectedPathIndex = 0;
 
     void Awake()
@@ -26,6 +28,7 @@ public class MainGui : MonoBehaviour
 		Instance = this;
 		windows = new();
 		staticWindows = new();
+        files = null;
 
 		staticWindows.Add(new ConsoleWindow(this));
 		ClearWindows();
@@ -45,8 +48,12 @@ public class MainGui : MonoBehaviour
 		{
 			if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
 			{
-				paths = Directory.GetFiles(dialog.SelectedPath);
-				SetModel(PMModel.Load(paths[selectedPathIndex]));
+				path = dialog.SelectedPath;
+                files = Directory.GetFiles(dialog.SelectedPath)
+                    .Where(path => Path.GetExtension(path) == "" && !Path.GetFileName(path).EndsWith("-"))
+                    .Select(Path.GetFileName)
+                    .ToArray();
+                SetModel(PMModel.Load(Path.Combine(path, files[selectedPathIndex])));
             }
 			
 		}
@@ -129,22 +136,31 @@ public class MainGui : MonoBehaviour
 				Debug.Log("Exit");
 				Application.Quit();
 			}
-			ImGui.EndMenu();
-		
-		}
+            ImGui.EndMenu();
+
+        }
+       
+		if(files != null)
+		{
+            if (ImGui.ArrowButton("model_prev", ImGuiDir.Left))
+            {
+                selectedPathIndex--;
+                SetModel(PMModel.Load(Path.Combine(path, files[selectedPathIndex])));
+            }
+            if(ImGui.Combo("", ref selectedPathIndex, files, files.Length))
+			{
+                SetModel(PMModel.Load(Path.Combine(path, files[selectedPathIndex])));
+            }
+            if (ImGui.ArrowButton("model_next", ImGuiDir.Right))
+            {
+                selectedPathIndex++;
+                SetModel(PMModel.Load(Path.Combine(path, files[selectedPathIndex])));
+            }
+        }
+       
         ImGui.EndMainMenuBar();
 
-        if (ImGui.ArrowButton("anim_prev", ImGuiDir.Left))
-        {
-            selectedPathIndex++;
-            SetModel(PMModel.Load(paths[selectedPathIndex]));
-        }
-
-        if (ImGui.ArrowButton("anim_next", ImGuiDir.Right))
-        {
-            selectedPathIndex--;
-            SetModel(PMModel.Load(paths[selectedPathIndex]));
-        }
+  
 
         ImGui.SetNextWindowPos(ImGui.GetWindowContentRegionMin() + new Vector2(5f, 5f), ImGuiCond.Once);
 		if (ImGui.Begin("Scene Graph", ImGuiWindowFlags.NoDocking | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
