@@ -1,0 +1,68 @@
+{
+  "root": "S",
+  "flatten": [
+    "polySurface1_q00077"
+  ],
+  "layer_names": {
+    "curtain": "Függöny",
+    "doa": "Ajtók",
+    "group23197": "Kristály talapzat",
+    "hasira": "Oszlopok",
+    "lamp": "Lámpák",
+    "mad": "Ablakok",
+    "mad_waku": "Ablakkeretek",
+    "polySurface155": "Falak",
+    "polySurface131_q00092": "Szőnyeg és lépcső",
+    "yuka": "Padló",
+    "kabe_msk": "Maszk (fekete keret)"
+  },
+  "split_front_back": [
+    "curtain"
+  ],
+  "special": {
+    "doa": [
+      "doa_02",
+      " (oldalsó, 3D)"
+    ]
+  },
+  "order": [
+    "Falak",
+    "Ablakok",
+    "Ablakkeretek",
+    "Ajtók",
+    "Oszlopok",
+    "Lámpák",
+    "Függöny (hátul)",
+    "Padló",
+    "Szőnyeg és lépcső",
+    "Kristály talapzat",
+    "Ajtók (oldalsó, 3D)",
+    "Függöny (elöl)"
+  ],
+  "skip_layers": [
+    "Maszk (fekete keret)"
+  ],
+  "ppu": 48.0,
+  "bounds": [
+    -80.8,
+    77.0,
+    -2.0,
+    33.0
+  ],
+  "backdrop": {
+    "layer_name": "Háttér (játék háttér)",
+    "scale": 3.0,
+    "top": 336.0,
+    "layers": [
+      [
+        "mi2_02_02 alap",
+        "mi2_02_02"
+      ],
+      [
+        "mi2_02_03 csíkok",
+        "mi2_02_03"
+      ]
+    ]
+  },
+  "auto_split": false
+}

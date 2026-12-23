@@ -29,7 +29,7 @@ namespace PM.Models
             ref TexCoordTransform tex = ref Model.VirtualModel.TexCoordTransforms[Index];
 
             material.mainTextureOffset = new Vector2(tex.translationX, tex.translationY);
-            material.mainTexture = Model.Textures[Source.textureBaseId + tex.textureFrameOffset];
+            material.mainTexture = Model.GetTexture((int)(Source.textureBaseId + tex.textureFrameOffset));
         }
     }
 }

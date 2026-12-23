@@ -24,7 +24,7 @@ Shader "PM/PMVertex"
 
             fixed4 frag (pm_v2f i) : SV_Target
             {
-                return i.color;
+                return fixed4(i.color.rgb, 1); // opaque: alpha only matters for transparent export
             }
             ENDCG
         }

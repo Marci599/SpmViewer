@@ -9,6 +9,51 @@ namespace PM.Models.Animations
 
         public bool Loop;
 
+        /// <summary>User edits for this animation (owned by the viewer settings); null when none.</summary>
+        public System.Collections.Generic.List<KeyframeOverride> Overrides;
+
+        bool hasCache;
+        ModelAnimCurves cachedCurves;
+        DeltaCurve cachedBake;
+
+        /// <summary>Decoded keyframe states (with user edits applied).</summary>
+        public VirtualModel[] KeyframeStates { get { EnsureBaked(); return cachedBake.Frames; } }
+
+        public ModelAnimCurves GetCurves()
+        {
+            EnsureBaked();
+            return cachedCurves;
+        }
+
+        /// <summary>Call after changing <see cref="Overrides"/>.</summary>
+        public void InvalidateCurves() => hasCache = false;
+
+        bool hasOriginal;
+        ModelAnimCurves originalCurves;
+
+        /// <summary>Curves of the animation as decoded (without user edits).</summary>
+        public ModelAnimCurves GetOriginalCurves()
+        {
+            if (!hasOriginal)
+            {
+                DeltaCurve bake = new(this, true);
+                bake.Bake();
+                originalCurves = new ModelAnimCurves(Data.Keyframes, bake);
+                hasOriginal = true;
+            }
+            return originalCurves;
+        }
+
+        void EnsureBaked()
+        {
+            if (hasCache)
+                return;
+            cachedBake = new DeltaCurve(this);
+            cachedBake.Bake();
+            cachedCurves = new ModelAnimCurves(Data.Keyframes, cachedBake);
+            hasCache = true;
+        }
+
         public override void Create()
         {
             ref Animation anim = ref Source;

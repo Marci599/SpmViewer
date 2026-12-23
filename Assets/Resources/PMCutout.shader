@@ -10,7 +10,7 @@ Shader "PM/PMCutout"
         LOD 100
         Cull Off
 
-        Blend SrcAlpha OneMinusSrcAlpha
+        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
 
         Pass
         {

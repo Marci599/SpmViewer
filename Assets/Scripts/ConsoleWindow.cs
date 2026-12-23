@@ -39,7 +39,8 @@ public class ConsoleWindow : ImWindow
         if (ImGui.Button("Restart"))
             UnityEngine.SceneManagement.SceneManager.LoadScene(0);
 
-        if (ImGui.BeginChild("Entries"))
+        bool childVisible = ImGui.BeginChild("Entries");
+        if (childVisible)
         {
             foreach (var pair in Entries)
             {
@@ -54,8 +55,8 @@ public class ConsoleWindow : ImWindow
                 ImGui.SameLine();
                 ImGui.TextColored(Color.gray, e.condition);
             }
-            ImGui.EndChild();
         }
+        ImGui.EndChild(); // must always be called
     }
 
     public readonly struct LogEntry

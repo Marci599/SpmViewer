@@ -20,6 +20,9 @@ namespace PM.Models
 
         public bool Visible => BlockUtility.GetBool(VisibilityGroup.bVisible);
 
+        /// <summary>Hidden by the user for the whole model, whatever the animation says.</summary>
+        public bool ForceHidden;
+
         public override void Create()
         {
             ref Group group = ref Source;
@@ -38,17 +41,30 @@ namespace PM.Models
         {
             if (Shape)
             {
+                Texture2D replacement = Model.GroupTextureOverrides != null && Index < Model.GroupTextureOverrides.Length
+                    ? Model.GroupTextureOverrides[Index] : null;
                 foreach (PMSubShapeInstance instance in SubShapeInstances)
                 {
                     instance.UpdateMesh();
                     instance.UpdateMaterial();
+                    if (replacement != null && instance.Sampler)
+                    {
+                        Material mat = instance.MeshRenderer.sharedMaterial;
+                        if (mat.mainTexture != null) // keep the original's sampling
+                        {
+                            replacement.wrapModeU = mat.mainTexture.wrapModeU;
+                            replacement.wrapModeV = mat.mainTexture.wrapModeV;
+                            replacement.filterMode = mat.mainTexture.filterMode;
+                        }
+                        mat.mainTexture = replacement;
+                    }
                 }
             }
         }
 
         public bool UpdateVisibility()
         {
-            bool visible = Visible;
+            bool visible = Visible && !ForceHidden;
             gameObject.SetActive(visible);
             return visible;
         }

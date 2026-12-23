@@ -91,11 +91,13 @@ namespace PM.Models.Animations
         public Vector3Curve[] VertexPositions;
         public Vector3Curve[] VertexNormals;
         public AnimationCurve[] GroupTransforms;
-        public AnimationCurve[] VisibilityGroups;
+        public float[] KeyTimes;
+        public VisibilityGroup[][] VisibilityStates; // per keyframe; visibility holds until the next keyframe
         public Vector3Curve[] TexCoordTransforms;
 
-        public ModelAnimCurves(PMAKeyframe[] keyframes, VirtualModel[] modelFrames)
+        public ModelAnimCurves(PMAKeyframe[] keyframes, DeltaCurve baked)
         {
+            VirtualModel[] modelFrames = baked.Frames;
             VirtualModel main = modelFrames[0];
 
             VertexPositions = CreateCurve<Vector3Curve>(keyframes, modelFrames, main.VertexPositions.Length,
@@ -104,11 +106,34 @@ namespace PM.Models.Animations
             VertexNormals = CreateCurve<Vector3Curve>(keyframes, modelFrames, main.VertexNormals.Length,
                 (c, i, t, m) => c.AddKey(t, m.VertexNormals[i]));
 
-            GroupTransforms = CreateCurve<AnimationCurve>(keyframes, modelFrames, main.GroupTransforms.Length,
-                (c, i, t, m) => c.AddKey(t, m.GroupTransforms[i].transformValue));
+            // Hermite interpolation with the tangents stored in the file (edited keys get smooth tangents)
+            GroupTransforms = new AnimationCurve[main.GroupTransforms.Length];
+            for (int i = 0; i < GroupTransforms.Length; i++)
+            {
+                AnimationCurve curve = new();
+                for (int j = 0; j < keyframes.Length; j++)
+                {
+                    int key = curve.AddKey(new Keyframe(keyframes[j].Time, modelFrames[j].GroupTransforms[i].transformValue,
+                        baked.TransformInTangents[j][i], baked.TransformOutTangents[j][i]));
+                    if (key >= 0 && baked.TransformOverridden[j][i])
+                        curve.SmoothTangents(key, 0f);
+                }
+                for (int j = 0; j < keyframes.Length; j++) // neighbours of edited keys
+                    if (baked.TransformOverridden[j][i])
+                    {
+                        if (j > 0 && j - 1 < curve.length) curve.SmoothTangents(j - 1, 0f);
+                        if (j + 1 < curve.length) curve.SmoothTangents(j + 1, 0f);
+                    }
+                GroupTransforms[i] = curve;
+            }
 
-            VisibilityGroups = CreateCurve<AnimationCurve>(keyframes, modelFrames, main.VisibilityGroups.Length,
-                (c, i, t, m) => c.AddKey(new Keyframe(t, m.VisibilityGroups[i].bVisible, float.NegativeInfinity, float.NegativeInfinity)));
+            KeyTimes = new float[keyframes.Length];
+            VisibilityStates = new VisibilityGroup[keyframes.Length][];
+            for (int j = 0; j < keyframes.Length; j++)
+            {
+                KeyTimes[j] = keyframes[j].Time;
+                VisibilityStates[j] = modelFrames[j].VisibilityGroups;
+            }
 
             TexCoordTransforms = CreateCurve<Vector3Curve>(keyframes, modelFrames, main.TexCoordTransforms.Length,
                 (c, i, t, m) =>
@@ -142,8 +167,13 @@ namespace PM.Models.Animations
 
             for (int i = 0; i < GroupTransforms.Length; i++)
                 model.VirtualModel.GroupTransforms[i] = new GroupTransform(GroupTransforms[i].Evaluate(time));
-            for (int i = 0; i < VisibilityGroups.Length; i++)
-                model.VirtualModel.VisibilityGroups[i] = new VisibilityGroup((byte)Mathf.RoundToInt(VisibilityGroups[i].Evaluate(time)));
+            // step: state of the last keyframe at or before 'time'
+            int key = 0;
+            for (int j = 1; j < KeyTimes.Length && KeyTimes[j] <= time + 0.0001f; j++)
+                key = j;
+            VisibilityGroup[] visibility = VisibilityStates[key];
+            for (int i = 0; i < visibility.Length && i < model.VirtualModel.VisibilityGroups.Length; i++)
+                model.VirtualModel.VisibilityGroups[i] = visibility[i];
             for (int i = 0; i < TexCoordTransforms.Length; i++)
             {
                 Vector3 eval = TexCoordTransforms[i].Evaluate(time);

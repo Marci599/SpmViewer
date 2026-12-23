@@ -20,10 +20,18 @@ namespace PM.Models
         public PMSampler[] Samplers;
 
         public Texture2D[] Textures;
+
+        /// <summary>Per-keyframe texture replacements by group index, set by the animator (null = none).</summary>
+        public Texture2D[] GroupTextureOverrides;
+
+        public Texture2D GetTexture(int index) => Textures[index];
         public string TexturePath;
         public bool HasTextures;
 
         public PMAnimation[] Animations;
+
+        /// <summary>Parent of all visible groups; offset sideways to move the subject relative to the rotation axis.</summary>
+        public Transform GroupsRoot;
         public PMAnimator Animator;
 
         public Shader PMCutoutShader;
@@ -35,7 +43,15 @@ namespace PM.Models
         {
             PMModel model = new GameObject().AddComponent<PMModel>();
             model.transform.SetParent(MainGui.Instance.rootTransform, false);
-            model.Initialize(path);
+            try
+            {
+                model.Initialize(path);
+            }
+            catch
+            {
+                Destroy(model.gameObject); // don't leave a half-built model behind
+                throw;
+            }
             return model;
         }
 
@@ -68,6 +84,14 @@ namespace PM.Models
         public void SetVirtualModel(VirtualModel model)
         {
             VirtualModel = model;
+            UpdateVisual();
+        }
+
+        /// <summary>Hides the given groups (and everything under them) in every frame.</summary>
+        public void SetHiddenGroups(ICollection<int> hidden)
+        {
+            for (int i = 0; i < Groups.Length; i++)
+                Groups[i].ForceHidden = hidden != null && hidden.Contains(i);
             UpdateVisual();
         }
 
@@ -109,7 +133,8 @@ namespace PM.Models
             SubShapes = CreateAllNodes<PMSubShape>(CreateFolder("SubShapes", t), Model.SubShapes.Length);
             Shapes = CreateAllNodes<PMShape>(CreateFolder("Shapes", t), Model.Shapes.Length);
 
-            CreateGroups(CreateFolder("Groups", transform));
+            GroupsRoot = CreateFolder("Groups", transform);
+            CreateGroups(GroupsRoot);
 
             Animations = CreateAllNodes<PMAnimation>(CreateFolder("Animations", transform), Model.Animations.Length);
         }

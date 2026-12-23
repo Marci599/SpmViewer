@@ -1,0 +1,33 @@
+{
+  "root": "S",
+  "flatten": [
+    "polySurface1_q00077"
+  ],
+  "layer_names": {
+    "curtain": "Függöny",
+    "doa": "Ajtók",
+    "group23197": "Kristály talapzat",
+    "hasira": "Oszlopok",
+    "lamp": "Lámpák",
+    "mad": "Ablakok",
+    "mad_waku": "Ablakkeretek",
+    "polySurface155": "Falak",
+    "polySurface131_q00092": "Szőnyeg és lépcső",
+    "yuka": "Padló",
+    "kabe_msk": "Maszk (fekete keret)",
+    "okukabe": "Falak"
+  },
+  "split_front_back": [
+    "curtain"
+  ],
+  "special": {
+    "doa": [
+      "doa_02",
+      " (oldalsó, 3D)"
+    ]
+  },
+  "skip_layers": [
+    "Maszk (fekete keret)"
+  ],
+  "ppu": 48.0
+}
